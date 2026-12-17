@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Протокол № 10: Експертиза зразків (v5)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #1d4ed8;
+    --primary-dark: #1e40af;
+    --primary-light: #dbeafe;
+    --accent: #0d9488;
+    --purple: #7c3aed;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --err: #b91c1c;
+    --err-bg: #fee2e2;
+    --shadow: 0 4px 18px rgba(15,23,42,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    min-height: 100vh;
+    padding: 12px 16px;
+  }
+  sub, sup {
+    font-size: 0.72em;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+  sup { top: -0.52em; font-weight: 700; }
+  sub { bottom: -0.22em; }
+
+  .app { max-width: 1220px; margin: 0 auto; }
+
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0d9488 100%);
+    color: #fff;
+    border-radius: 14px;
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  header h1 { font-size: 1.28rem; font-weight: 700; }
+  header p { font-size: 0.88rem; color: #e2e8f0; margin-top: 2px; }
+  .header-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+
+  .btn {
+    border: none; border-radius: 9px;
+    padding: 8px 14px; font-size: 0.92rem; font-weight: 600;
+    cursor: pointer; transition: transform 0.1s, background 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { background: #0f766e; }
+  .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+  .btn-outline:hover { background: #f8fafc; }
+  .btn-ghost { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.32); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.26); }
+  .btn-sm { padding: 6px 11px; font-size: 0.85rem; border-radius: 8px; }
+  .btn-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+  /* Блокуючий стартовий екран-титулка (обов'язковий підпис) */
+  .login-screen {
+    position: fixed; inset: 0;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0d9488 100%);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; z-index: 200;
+  }
+  .login-screen.hidden { display: none; }
+  .login-card {
+    background: #fff; border-radius: 20px;
+    max-width: 520px; width: 100%;
+    padding: 32px 28px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+    text-align: center;
+  }
+  .login-card h1 { font-size: 1.55rem; color: #0f172a; margin-bottom: 6px; }
+  .login-card p { color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; }
+  .login-field { text-align: left; margin-bottom: 14px; }
+  .login-field label { display: block; font-weight: 700; font-size: 0.9rem; margin-bottom: 5px; }
+  .login-field input {
+    width: 100%; padding: 11px 13px; border-radius: 10px;
+    border: 1.5px solid var(--border); font-size: 1rem;
+  }
+  .login-field input:focus { outline: none; border-color: var(--primary); }
+  .login-err { color: var(--err); font-size: 0.88rem; margin-bottom: 10px; display: none; }
+
+  /* Stepper */
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+  .step-tab {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .step-tab .num {
+    width: 24px; height: 24px; min-width: 24px;
+    border-radius: 50%;
+    background: #e2e8f0; color: var(--text);
+    font-weight: 700; font-size: 0.84rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step-tab .label { font-size: 0.79rem; font-weight: 600; color: var(--muted); line-height: 1.18; }
+  .step-tab.active { border-color: var(--primary); background: var(--primary-light); }
+  .step-tab.active .num { background: var(--primary); color: #fff; }
+  .step-tab.active .label { color: var(--primary-dark); }
+  .step-tab.done { border-color: var(--ok); }
+  .step-tab.done .num { background: var(--ok); color: #fff; }
+
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 18px 22px;
+    box-shadow: var(--shadow);
+    border: 1px solid #e2e8f0;
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 1.2rem; margin-bottom: 4px; }
+  .card .subtitle { color: var(--muted); font-size: 0.92rem; margin-bottom: 12px; }
+
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Reagent bar */
+  .reagent-bar {
+    display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+    padding: 10px 14px;
+    background: #f8fafc; border: 1.5px solid var(--border);
+    border-radius: 11px; margin-bottom: 14px;
+  }
+  .reagent-btn {
+    border: 2px solid #cbd5e1; background: #fff; color: var(--text);
+    border-radius: 9px; padding: 6px 12px;
+    font-weight: 600; font-size: 0.92rem;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .reagent-btn:hover { border-color: var(--primary); }
+  .reagent-btn.selected {
+    background: var(--primary); color: #fff; border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(29,78,216,0.3);
+  }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    font-size: 0.8rem; font-weight: 700;
+    background: var(--primary-light); color: var(--primary-dark);
+  }
+  .badge-warn { background: var(--warn-bg); color: var(--warn); }
+
+  /* Glass test tubes */
+  .tubes-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 14px;
+  }
+  .tube-card {
+    background: #f8fafc; border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .tube-card:hover { border-color: var(--primary); }
+  .tube-title { font-weight: 700; font-size: 0.95rem; }
+
+  .glass-tube {
+    position: relative;
+    width: 54px; height: 136px;
+    border-radius: 0 0 27px 27px;
+    border: 2px solid #94a3b8;
+    border-top: none;
+    background: linear-gradient(90deg,
+      rgba(255,255,255,0.85) 0%,
+      rgba(226,232,240,0.28) 18%,
+      rgba(255,255,255,0.12) 55%,
+      rgba(203,213,225,0.35) 85%,
+      rgba(255,255,255,0.75) 100%);
+    box-shadow: inset 3px 0 6px rgba(255,255,255,0.9), inset -3px 0 8px rgba(100,116,139,0.25), 0 6px 12px rgba(15,23,42,0.08);
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .glass-tube.sm { width: 42px; height: 98px; border-radius: 0 0 21px 21px; cursor: pointer; }
+  .glass-rim {
+    width: 66px; height: 7px;
+    border: 2px solid #94a3b8; border-radius: 6px;
+    background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
+    margin-bottom: -9px; z-index: 2;
+  }
+  .glass-rim.sm { width: 52px; height: 6px; margin-bottom: -9px; }
+
+  .liquid {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 62%;
+    background: linear-gradient(180deg, rgba(191,219,254,0.45) 0%, rgba(147,197,253,0.52) 100%);
+    border-top: 2px solid rgba(255,255,255,0.85);
+    transition: background 0.5s ease, height 0.4s ease;
+  }
+  .precipitate {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 0;
+    opacity: 0;
+    border-radius: 0 0 25px 25px;
+    transition: height 0.6s ease, opacity 0.4s ease, background 0.4s ease;
+  }
+  .precipitate.show { height: 28%; opacity: 1; }
+  .glass-tube.sm .precipitate { border-radius: 0 0 19px 19px; }
+
+  .ppt-white { background: linear-gradient(180deg, rgba(248,250,252,0.95) 0%, #e2e8f0 50%, #cbd5e1 100%); }
+  .ppt-curd { background: radial-gradient(circle at 30% 40%, #ffffff 35%, #e2e8f0 75%, #cbd5e1 100%); }
+  .ppt-yellow-pale { background: linear-gradient(180deg, #fef9c3 0%, #fde047 65%, #eab308 100%); }
+  .ppt-yellow-bright { background: linear-gradient(180deg, #fde047 0%, #eab308 55%, #ca8a04 100%); }
+  .ppt-black { background: linear-gradient(180deg, #334155 0%, #0f172a 70%, #020617 100%); }
+  .ppt-brown { background: linear-gradient(180deg, #92400e 0%, #78350f 65%, #451a03 100%); }
+  .ppt-blue { background: linear-gradient(180deg, #60a5fa 0%, #2563eb 65%, #1d4ed8 100%); }
+
+  .bubbles { position: absolute; bottom: 8px; left: 8px; right: 8px; top: 10px; pointer-events: none; display: none; }
+  .bubbles.show { display: block; }
+  .bubble {
+    position: absolute; bottom: 0; border-radius: 50%;
+    background: rgba(255,255,255,0.9); border: 1px solid #94a3b8;
+    animation: rise 1.4s infinite ease-in;
+  }
+  .bubble:nth-child(1) { left: 16%; width: 6px; height: 6px; animation-delay: 0s; }
+  .bubble:nth-child(2) { left: 46%; width: 9px; height: 9px; animation-delay: 0.35s; }
+  .bubble:nth-child(3) { left: 72%; width: 5px; height: 5px; animation-delay: 0.7s; }
+  .bubble:nth-child(4) { left: 32%; width: 7px; height: 7px; animation-delay: 1.0s; }
+  @keyframes rise {
+    0% { transform: translateY(0); opacity: 0.9; }
+    100% { transform: translateY(-80px); opacity: 0; }
+  }
+
+  .tube-obs { font-size: 0.8rem; color: var(--muted); text-align: center; min-height: 34px; line-height: 1.25; }
+  .tube-card select, .trap-card select {
+    width: 100%; padding: 6px; border-radius: 8px;
+    border: 1.5px solid var(--border); font-size: 0.86rem; background: #fff; font-weight: 600;
+  }
+
+  .trap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .trap-card {
+    background: #f8fafc; border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .trap-card h3 { font-size: 1rem; color: var(--primary-dark); }
+  .mini-tubes { display: flex; justify-content: center; gap: 16px; margin: 4px 0; }
+  .mini-tube-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+  .mixture-layout { display: grid; grid-template-columns: 350px 1fr; gap: 18px; align-items: start; }
+  .mix-stage-box {
+    background: #f8fafc; border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .aliquot-row {
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; width: 100%;
+  }
+  .aliquot-card {
+    background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px;
+    padding: 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    min-width: 86px; cursor: pointer;
+  }
+  .aliquot-card.active-port { border-color: var(--primary); background: #eff6ff; box-shadow: 0 2px 8px rgba(29,78,216,0.2); }
+
+  .log-box {
+    background: #0f172a; color: #e2e8f0; border-radius: 11px; padding: 12px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem;
+    min-height: 130px; max-height: 205px; overflow-y: auto; margin-bottom: 12px;
+  }
+  .log-line { margin-bottom: 5px; padding-bottom: 5px; border-bottom: 1px dashed rgba(255,255,255,0.12); }
+
+  .ion-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+  .ion-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #f8fafc; border: 1.5px solid #94a3b8;
+    border-radius: 9px; padding: 6px 10px; font-weight: 700; font-size: 0.95rem;
+    user-select: none;
+  }
+  .ion-chip.present { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .ion-chip.ruled-out { background: #fee2e2; border-color: #ef4444; color: #991b1b; text-decoration: line-through; opacity: 0.82; }
+  .chip-mini-btn {
+    border: 1px solid #cbd5e1; background: #fff; color: #334155;
+    border-radius: 6px; padding: 2px 6px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+  }
+  .chip-mini-btn:hover { background: #e2e8f0; }
+
+  .eq-block {
+    background: #f8fafc; border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .eq-block h3 { font-size: 1rem; margin-bottom: 6px; }
+  .eq-display {
+    min-height: 46px; background: #fff; border: 1.5px solid var(--border);
+    border-radius: 9px; padding: 8px 12px;
+    font-size: 1.1rem; font-weight: 600;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    margin: 6px 0;
+  }
+  .token {
+    display: inline-flex; align-items: center; padding: 4px 10px;
+    border-radius: 8px; background: var(--primary-light); color: var(--primary-dark);
+    font-size: 1.02rem; font-weight: 700; cursor: pointer;
+    border: 1px solid #93c5fd;
+  }
+  .token.op { background: #e2e8f0; color: #0f172a; border-color: #cbd5e1; }
+  .token.in-eq { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .token-pool { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .eq-input {
+    width: 100%; padding: 8px 12px; font-size: 0.96rem;
+    border: 1.5px solid var(--border); border-radius: 8px; margin-top: 6px;
+  }
+
+  .comp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 14px 0; }
+  .comp-card {
+    border-radius: 14px; padding: 14px 16px;
+    color: #0f172a; border: 2px solid transparent;
+    box-shadow: 0 3px 12px rgba(15,23,42,0.06);
+  }
+  .c-blue { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border-color: #93c5fd; }
+  .c-teal { background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%); border-color: #5eead4; }
+  .c-purple { background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%); border-color: #c4b5fd; }
+  .c-amber { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border-color: #fcd34d; }
+  .c-pink { background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%); border-color: #f9a8d4; }
+  .bar-bg { height: 13px; background: rgba(255,255,255,0.85); border-radius: 999px; overflow: hidden; margin: 7px 0; border: 1px solid rgba(15,23,42,0.12); }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+
+  .self-eval-box {
+    background: linear-gradient(135deg, #fdf4ff 0%, #f0f9ff 100%);
+    border: 2px solid #c4b5fd; border-radius: 14px; padding: 16px; margin-top: 14px;
+  }
+  .self-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(148,163,184,0.3);
+  }
+  .self-row:last-child { border-bottom: none; }
+  .self-btns { display: flex; gap: 7px; flex-wrap: wrap; }
+  .self-btn {
+    border: 1.5px solid var(--border); background: #fff; border-radius: 9px;
+    padding: 5px 11px; font-size: 0.86rem; font-weight: 600; cursor: pointer;
+  }
+  .self-btn.active-1 { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+  .self-btn.active-2 { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+  .self-btn.active-3 { background: #dcfce7; border-color: #22c55e; color: #166534; }
+
+  .feedback {
+    padding: 10px 14px; border-radius: 10px; font-size: 0.92rem;
+    margin-top: 10px; display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac; }
+  .feedback.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fcd34d; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 16px; max-width: 840px; width: 100%;
+    max-height: 90vh; overflow: auto; padding: 20px 24px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+  }
+  .sol-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; text-align: center; }
+  .sol-table th, .sol-table td { border: 1px solid #cbd5e1; padding: 6px 4px; }
+  .sol-table th { background: #e2e8f0; }
+  .cell-R { background: #dcfce7; color: #166534; font-weight: 700; }
+  .cell-M { background: #fef3c7; color: #92400e; font-weight: 700; }
+  .cell-N { background: #fee2e2; color: #991b1b; font-weight: 700; }
+  .cell-X { background: #f1f5f9; color: #64748b; }
+
+  .nav-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0;
+  }
+
+  @media (max-width: 960px) {
+    .stepper { grid-template-columns: repeat(3, 1fr); }
+    .tubes-grid { grid-template-columns: repeat(2, 1fr); }
+    .trap-grid, .mixture-layout, .comp-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ОБОВ'ЯЗКОВИЙ СТАРТОВИЙ ЕКРАН-ТИТУЛКА -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <h1>🧪 Протокол № 10</h1>
+    <p>Інтерактивне розслідування хіміка-аналітика • Виявлення йонів у водних розчинах (9 клас)</p>
+    <div class="login-field">
+      <label for="startName">Прізвище та ім’я учня / учениці *</label>
+      <input id="startName" placeholder="Введи прізвище та ім’я">
+    </div>
+    <div class="login-field">
+      <label for="startClass">Клас / група *</label>
+      <input id="startClass" placeholder="Наприклад: 9-А">
+    </div>
+    <div class="login-field">
+      <label for="startDate">Дата</label>
+      <input id="startDate" type="date">
+    </div>
+    <div class="login-err" id="loginErr">Будь ласка, введи прізвище, ім’я та клас, щоб розпочати роботу.</div>
+    <button class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;" onclick="startWork()">Розпочати дослідження →</button>
+  </div>
+</div>
+
+<div class="app">
+  <header>
+    <div>
+      <h1>🧪 Протокол № 10: Експертиза зразків</h1>
+      <p id="studentBanner">Інтерактивне розслідування хіміка-аналітика • Виявлення йонів у водних розчинах (9 клас)</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-ghost" onclick="openModal('solModal')">📋 Таблиця розчинності</button>
+      <button class="btn btn-ghost" onclick="openModal('hintModal')">💡 Довідка (§14)</button>
+      <button class="btn btn-ghost" onclick="resetAll()">↺ Скинути</button>
+    </div>
+  </header>
+
+  <nav class="stepper" id="stepper">
+    <div class="step-tab active" onclick="goStep(0)"><span class="num">1</span><span class="label">Сліпа зона<br><small>5 пробірок</small></span></div>
+    <div class="step-tab" onclick="goStep(1)"><span class="num">2</span><span class="label">Пастки осадів<br><small>обери реактив</small></span></div>
+    <div class="step-tab" onclick="goStep(2)"><span class="num">3</span><span class="label">Суміш аніонів<br><small>Проба X</small></span></div>
+    <div class="step-tab" onclick="goStep(3)"><span class="num">4</span><span class="label">Суміш катіонів<br><small>Проба Y</small></span></div>
+    <div class="step-tab" onclick="goStep(4)"><span class="num">5</span><span class="label">Протокол<br><small>рівняння</small></span></div>
+    <div class="step-tab" onclick="goStep(5)"><span class="num">6</span><span class="label">Самооцінка<br><small>карта навичок</small></span></div>
+  </nav>
+
+  <!-- ЕТАП 1: БЕЗ ПІДКАЗКИ ПРО ЛАКМУС -->
+  <section class="panel active" id="step0">
+    <div class="card">
+      <h2>Етап 1. «Сліпа зона» — розпізнавання 5 розчинів</h2>
+      <p class="subtitle">У пробірках № 1–5 переплутано етикетки: <strong>HCl</strong>, <strong>NaCl</strong>, <strong>Na<sub>2</sub>SO<sub>4</sub></strong>, <strong>NaOH</strong> і <strong>KNO<sub>3</sub></strong>. Обери реактив і клацни по пробірці. Ліміт — <strong>не більше 3 різних реактивів</strong>.</p>
+
+      <div class="reagent-bar">
+        <strong style="font-size:0.9rem;">Обери реактив:</strong>
+        <button class="reagent-btn" data-r="litmus" onclick="selectReagent1('litmus', this)">Лакмус</button>
+        <button class="reagent-btn" data-r="BaCl2" onclick="selectReagent1('BaCl2', this)">BaCl<sub>2</sub></button>
+        <button class="reagent-btn" data-r="AgNO3" onclick="selectReagent1('AgNO3', this)">AgNO<sub>3</sub></button>
+        <button class="reagent-btn" data-r="NaOH" onclick="selectReagent1('NaOH', this)">NaOH</button>
+        <button class="reagent-btn" data-r="Na2CO3" onclick="selectReagent1('Na2CO3', this)">Na<sub>2</sub>CO<sub>3</sub></button>
+        <span class="badge" id="reagentCounter1">Використано: 0 / 3</span>
+      </div>
+
+      <div class="tubes-grid" id="tubesGrid1"></div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="checkStep1()">Перевірити етикетки</button>
+        <button class="btn btn-outline" onclick="clearTubes1()">Промити пробірки</button>
+      </div>
+      <div class="feedback" id="fb1"></div>
+
+      <div class="nav-footer">
+        <span></span>
+        <button class="btn btn-accent" onclick="goStep(1)">Далі: Пастки осадів →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЕТАП 2 -->
+  <section class="panel" id="step1">
+    <div class="card">
+      <h2>Етап 2. «Подвійна перевірка» — пастки схожих осадів</h2>
+      <p class="subtitle">Обери <strong>потрібний реактив</strong> для перевірки на панелі та клацни по пробірках у пастці, щоб спостерігати зміни.</p>
+
+      <div class="reagent-bar">
+        <strong style="font-size:0.9rem;">Обери реактив:</strong>
+        <button class="reagent-btn" data-r2="HCl" onclick="selectReagent2('HCl', this)">HCl</button>
+        <button class="reagent-btn" data-r2="NaCl" onclick="selectReagent2('NaCl', this)">NaCl</button>
+        <button class="reagent-btn" data-r2="K2S" onclick="selectReagent2('K2S', this)">K<sub>2</sub>S</button>
+        <button class="reagent-btn" data-r2="NH3" onclick="selectReagent2('NH3', this)">NH<sub>3</sub> (р-н)</button>
+        <button class="reagent-btn" data-r2="BaCl2" onclick="selectReagent2('BaCl2', this)">BaCl<sub>2</sub></button>
+      </div>
+
+      <div class="trap-grid">
+        <div class="trap-card">
+          <h3>Пастка А: SO<sub>4</sub><sup>2−</sup> чи SO<sub>3</sub><sup>2−</sup>?</h3>
+          <p style="font-size:0.86rem; color:var(--muted);">Після додавання BaCl<sub>2</sub> в обох пробірках випав білий осад.</p>
+          <div class="mini-tubes">
+            <div class="mini-tube-wrap">
+              <div class="glass-rim sm"></div>
+              <div class="glass-tube sm" onclick="testTrap('A', 0)">
+                <div class="liquid"></div>
+                <div class="precipitate ppt-white show" id="tA0"></div>
+                <div class="bubbles" id="bubA0"><div class="bubble"></div><div class="bubble"></div><div class="bubble"></div></div>
+              </div>
+              <small><strong>A1</strong></small>
+            </div>
+            <div class="mini-tube-wrap">
+              <div class="glass-rim sm"></div>
+              <div class="glass-tube sm" onclick="testTrap('A', 1)">
+                <div class="liquid"></div>
+                <div class="precipitate ppt-white show" id="tA1"></div>
+              </div>
+              <small><strong>A2</strong></small>
+            </div>
+          </div>
+          <div class="tube-obs" id="obsA">Обери реактив і клацни по A1 або A2.</div>
+          <select id="ansA">
+            <option value="">Який йон у A1?</option>
+            <option value="SO4">SO₄²⁻</option>
+            <option value="SO3">SO₃²⁻</option>
+          </select>
+        </div>
+
+        <div class="trap-card">
+          <h3>Пастка Б: Ba<sup>2+</sup> чи Pb<sup>2+</sup>?</h3>
+          <p style="font-size:0.86rem; color:var(--muted);">Після додавання Na<sub>2</sub>SO<sub>4</sub> в обох зразках утворився білий осад.</p>
+          <div class="mini-tubes">
+            <div class="mini-tube-wrap">
+              <div class="glass-rim sm"></div>
+              <div class="glass-tube sm" onclick="testTrap('B', 0)">
+                <div class="liquid"></div>
+                <div class="precipitate ppt-white show" id="tB0"></div>
+              </div>
+              <small><strong>B1</strong></small>
+            </div>
+            <div class="mini-tube-wrap">
+              <div class="glass-rim sm"></div>
+              <div class="glass-tube sm" onclick="testTrap('B', 1)">
+                <div class="liquid"></div>
+                <div class="precipitate ppt-white show" id="tB1"></div>
+              </div>
+              <small><strong>B2</strong></small>
+            </div>
+          </div>
+          <div class="tube-obs" id="obsB">Обери реактив і клацни по B1 або B2.</div>
+          <select id="ansB">
+            <option value="">Який йон у B2?</option>
+            <option value="Ba">Ba²⁺</option>
+            <option value="Pb">Pb²⁺</option>
+          </select>
+        </div>
+
+        <div class="trap-card">
+          <h3>Пастка В: Cl<sup>−</sup>, I<sup>−</sup> чи PO<sub>4</sub><sup>3−</sup>?</h3>
+          <p style="font-size:0.86rem; color:var(--muted);">З AgNO<sub>3</sub> утворилися різні осади. Перевір їх поведінку з додатковим реактивом.</p>
+          <div class="mini-tubes">
+            <div class="mini-tube-wrap">
+              <div class="glass-rim sm"></div>
+              <div class="glass-tube sm" onclick="testTrap('C', 0)">
+                <div class="liquid"></div>
+                <div class="precipitate ppt-curd show" id="tC0"></div>
+              </div>
+              <small><strong>C1</strong></small>
+            </div>
+            <div class="mini-tube-wrap">
+              <div class="glass-rim sm"></div>
+              <div class="glass-tube sm" onclick="testTrap('C', 1)">
+                <div class="liquid"></div>
+                <div class="precipitate ppt-yellow-pale show" id="tC1"></div>
+              </div>
+              <small><strong>C2</strong></small>
+            </div>
+            <div class="mini-tube-wrap">
+              <div class="glass-rim sm"></div>
+              <div class="glass-tube sm" onclick="testTrap('C', 2)">
+                <div class="liquid"></div>
+                <div class="precipitate ppt-yellow-bright show" id="tC2"></div>
+              </div>
+              <small><strong>C3</strong></small>
+            </div>
+          </div>
+          <div class="tube-obs" id="obsC">Обери реактив і клацни по C1, C2 або C3.</div>
+          <select id="ansC">
+            <option value="">Який йон у C3?</option>
+            <option value="Cl">Cl⁻</option>
+            <option value="I">I⁻</option>
+            <option value="PO4">PO₄³⁻</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <button class="btn btn-primary" onclick="checkStep2()">Зафіксувати висновки Етапу 2</button>
+      </div>
+      <div class="feedback" id="fb2"></div>
+
+      <div class="nav-footer">
+        <button class="btn btn-outline" onclick="goStep(0)">← Назад</button>
+        <button class="btn btn-accent" onclick="goStep(2)">Далі: Проба X (аніони) →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЕТАП 3: ПРОБА X — САМОСТІЙНИЙ ПОДІЛ ПРОБИ + 5 МОЖЛИВИХ АНІОНІВ + БЕЗ ПІДКАЗОК -->
+  <section class="panel" id="step2">
+    <div class="card">
+      <h2>Етап 3. «Проба X» — аналіз суміші аніонів</h2>
+      <p class="subtitle">У загальній пробі <strong>можуть бути присутні</strong> (або відсутні) аніони: <strong>CO<sub>3</sub><sup>2−</sup>, SO<sub>4</sub><sup>2−</sup>, SO<sub>3</sub><sup>2−</sup>, PO<sub>4</sub><sup>3−</sup>, Cl<sup>−</sup></strong>. Відливай порції у нові пробірки, додавай реактиви та самостійно роби висновок за спостереженнями.</p>
+
+      <div class="mixture-layout">
+        <div class="mix-stage-box">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+            <button class="btn btn-outline btn-sm" onclick="pourPortA()">➕ Відлити нову порцію</button>
+            <button class="btn btn-danger btn-sm" onclick="resetMixA()">↺ Скинути</button>
+          </div>
+          <div class="aliquot-row" id="portsRowA"></div>
+        </div>
+
+        <div>
+          <div style="font-weight:600; font-size:0.92rem; margin-bottom:6px;">Додати реактив до активної пробірки (<span id="curPortLabelA">Загальна проба X</span>):</div>
+          <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:10px;">
+            <button class="reagent-btn" onclick="addMixA('HNO3')">HNO<sub>3</sub></button>
+            <button class="reagent-btn" onclick="addMixA('HCl')">HCl</button>
+            <button class="reagent-btn" onclick="addMixA('Ba(NO3)2')">Ba(NO<sub>3</sub>)<sub>2</sub></button>
+            <button class="reagent-btn" onclick="addMixA('AgNO3')">AgNO<sub>3</sub></button>
+          </div>
+
+          <div class="log-box" id="mixLogA"></div>
+
+          <div style="font-weight:600; font-size:0.92rem;">Робочий список аніонів (познач <strong>є</strong> або <strong>викресли ✕</strong>):</div>
+          <div class="ion-chips" id="chipsA"></div>
+
+          <button class="btn btn-primary" onclick="checkStep3()">Підтвердити висновок щодо Проби X</button>
+          <div class="feedback" id="fb3"></div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="btn btn-outline" onclick="goStep(1)">← Назад</button>
+        <button class="btn btn-accent" onclick="goStep(3)">Далі: Проба Y (катіони) →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЕТАП 4: ПРОБА Y — САМОСТІЙНИЙ ПОДІЛ ПРОБИ -->
+  <section class="panel" id="step3">
+    <div class="card">
+      <h2>Етап 4. «Проба Y» — аналіз суміші катіонів</h2>
+      <p class="subtitle">У загальній пробі <strong>можуть бути присутні</strong> катіони: <strong>Cu<sup>2+</sup>, Fe<sup>3+</sup>, Ba<sup>2+</sup>, Ag<sup>+</sup></strong>. За потреби відлий нові порції для окремих дослідів.</p>
+
+      <div class="mixture-layout">
+        <div class="mix-stage-box">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+            <button class="btn btn-outline btn-sm" onclick="pourPortC()">➕ Відлити нову порцію</button>
+            <button class="btn btn-danger btn-sm" onclick="resetMixC()">↺ Скинути</button>
+          </div>
+          <div class="aliquot-row" id="portsRowC"></div>
+        </div>
+
+        <div>
+          <div style="font-weight:600; font-size:0.92rem; margin-bottom:6px;">Додати реактив до активної пробірки (<span id="curPortLabelC">Загальна проба Y</span>):</div>
+          <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:10px;">
+            <button class="reagent-btn" onclick="addMixC('NaOH')">NaOH</button>
+            <button class="reagent-btn" onclick="addMixC('Na2SO4')">Na<sub>2</sub>SO<sub>4</sub></button>
+            <button class="reagent-btn" onclick="addMixC('HCl')">HCl</button>
+          </div>
+
+          <div class="log-box" id="mixLogC"></div>
+
+          <div style="font-weight:600; font-size:0.92rem;">Робочий список катіонів (познач <strong>є</strong> або <strong>викресли ✕</strong>):</div>
+          <div class="ion-chips" id="chipsC"></div>
+
+          <button class="btn btn-primary" onclick="checkStep4()">Підтвердити висновок щодо Проби Y</button>
+          <div class="feedback" id="fb4"></div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="btn btn-outline" onclick="goStep(2)">← Назад</button>
+        <button class="btn btn-accent" onclick="goStep(4)">Далі: Лабораторний протокол →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЕТАП 5: КОНСТРУКТОР РІВНЯНЬ -->
+  <section class="panel" id="step4">
+    <div class="card">
+      <h2>Етап 5. «Лабораторний протокол» — конструктор рівнянь</h2>
+      <p class="subtitle">Збери <strong>скорочені йонно-молекулярні рівняння</strong> з частинок пулу (є зайві). Для видалення частинки клацни по ній у верхньому рядку.</p>
+
+      <div class="eq-block">
+        <h3>1. Виявлення сульфат-йонів (SO<sub>4</sub><sup>2−</sup>) сіллю Барію</h3>
+        <div class="eq-display" id="eqDisp1"></div>
+        <div class="token-pool" id="eqPool1"></div>
+      </div>
+
+      <div class="eq-block">
+        <h3>2. Виявлення карбонат-йонів (CO<sub>3</sub><sup>2−</sup>) сильною кислотою</h3>
+        <div class="eq-display" id="eqDisp2"></div>
+        <div class="token-pool" id="eqPool2"></div>
+      </div>
+
+      <div class="eq-block">
+        <h3>3. Творчий виклик: підбери <u>дві різні пари</u> вихідних речовин</h3>
+        <p style="font-size:0.88rem; color:var(--muted);">Для рівняння: <strong>Cu<sup>2+</sup> + 2OH<sup>−</sup> = Cu(OH)<sub>2</sub>↓</strong> введи дві різні пари (розчинна сіль Купруму(II) + луг). Наприклад: <em>CuSO4 + 2NaOH</em>.</p>
+        <input class="eq-input" id="eq3a" placeholder="Пара 1">
+        <input class="eq-input" id="eq3b" placeholder="Пара 2">
+      </div>
+
+      <button class="btn btn-primary" onclick="checkStep5()">Перевірити протокол</button>
+      <div class="feedback" id="fb5"></div>
+
+      <div class="nav-footer">
+        <button class="btn btn-outline" onclick="goStep(3)">← Назад</button>
+        <button class="btn btn-accent" onclick="goStep(5)">Перейти до Карти самооцінки →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЕТАП 6: КАРТА КОМПЕТЕНЦІЙ + САМООЦІНЮВАННЯ -->
+  <section class="panel" id="step5">
+    <div class="card">
+      <h2>Етап 6. Карта компетенцій та самооцінювання</h2>
+      <p class="subtitle" id="reportSubtitle">Порівняй результати дослідів із власним відчуттям упевненості.</p>
+
+      <div class="comp-grid" id="compGrid"></div>
+
+      <div class="self-eval-box">
+        <h3 style="margin-bottom:6px; color:var(--purple);">🎭 Твоя власна оцінка засвоєння теми:</h3>
+        <div class="self-row">
+          <span><strong>Якісні реакції на аніони та катіони</strong></span>
+          <div class="self-btns" data-k="anions">
+            <button class="self-btn" onclick="setSelf('anions',1,this)">🤔 Треба повторити</button>
+            <button class="self-btn" onclick="setSelf('anions',2,this)">🙂 Частково впевнений / впевнена</button>
+            <button class="self-btn" onclick="setSelf('anions',3,this)">🤩 Впевнений / впевнена</button>
+          </div>
+        </div>
+        <div class="self-row">
+          <span><strong>Аналіз сумішей і послідовність кроків</strong></span>
+          <div class="self-btns" data-k="mixtures">
+            <button class="self-btn" onclick="setSelf('mixtures',1,this)">🤔 Треба повторити</button>
+            <button class="self-btn" onclick="setSelf('mixtures',2,this)">🙂 Частково впевнений / впевнена</button>
+            <button class="self-btn" onclick="setSelf('mixtures',3,this)">🤩 Впевнений / впевнена</button>
+          </div>
+        </div>
+        <div class="self-row">
+          <span><strong>Скорочені йонно-молекулярні рівняння</strong></span>
+          <div class="self-btns" data-k="equations">
+            <button class="self-btn" onclick="setSelf('equations',1,this)">🤔 Треба повторити</button>
+            <button class="self-btn" onclick="setSelf('equations',2,this)">🙂 Частково впевнений / впевнена</button>
+            <button class="self-btn" onclick="setSelf('equations',3,this)">🤩 Впевнений / впевнена</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="finalNote" class="feedback show ok" style="margin-top:12px;"></div>
+
+      <div class="nav-footer">
+        <button class="btn btn-outline" onclick="goStep(4)">← Назад до протоколу</button>
+        <button class="btn btn-primary" onclick="window.print()">🖨️ Роздрукувати / Зберегти PDF</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Таблиця розчинності -->
+<div class="modal-backdrop" id="solModal" onclick="if(event.target===this) closeModal('solModal')">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>Таблиця розчинності</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('solModal')">Закрити ✕</button>
+    </div>
+    <table class="sol-table">
+      <thead>
+        <tr>
+          <th>Аніони \ Катіони</th><th>H<sup>+</sup></th><th>Na<sup>+</sup></th><th>K<sup>+</sup></th><th>Ba<sup>2+</sup></th><th>Fe<sup>3+</sup></th><th>Cu<sup>2+</sup></th><th>Ag<sup>+</sup></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th>OH<sup>−</sup></th><td class="cell-X">H₂O</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-N">Н</td><td class="cell-N">Н</td><td class="cell-X">—</td></tr>
+        <tr><th>Cl<sup>−</sup></th><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-N">Н</td></tr>
+        <tr><th>SO<sub>4</sub><sup>2−</sup></th><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-N">Н</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-M">М</td></tr>
+        <tr><th>SO<sub>3</sub><sup>2−</sup></th><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-N">Н</td><td class="cell-X">—</td><td class="cell-X">—</td><td class="cell-N">Н</td></tr>
+        <tr><th>CO<sub>3</sub><sup>2−</sup></th><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-N">Н</td><td class="cell-X">—</td><td class="cell-X">—</td><td class="cell-N">Н</td></tr>
+        <tr><th>NO<sub>3</sub><sup>−</sup></th><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td></tr>
+        <tr><th>PO<sub>4</sub><sup>3−</sup></th><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-R">Р</td><td class="cell-N">Н</td><td class="cell-N">Н</td><td class="cell-N">Н</td><td class="cell-N">Н</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Довідка -->
+<div class="modal-backdrop" id="hintModal" onclick="if(event.target===this) closeModal('hintModal')">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>Коротка довідка (§14)</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('hintModal')">Закрити ✕</button>
+    </div>
+    <ul style="padding-left:20px; font-size:0.94rem; line-height:1.7; margin-top:10px;">
+      <li><strong>SO<sub>4</sub><sup>2−</sup>, SO<sub>3</sub><sup>2−</sup>, PO<sub>4</sub><sup>3−</sup> з Ba<sup>2+</sup>:</strong> білий осад BaSO<sub>4</sub> не розчиняється у HNO<sub>3</sub>; BaSO<sub>3</sub> розчиняється з виділенням SO<sub>2</sub>; Ba<sub>3</sub>(PO<sub>4</sub>)<sub>2</sub> розчиняється без газу.</li>
+      <li><strong>CO<sub>3</sub><sup>2−</sup> з кислотою:</strong> виділяється газ CO<sub>2</sub> без запаху.</li>
+      <li><strong>Cu<sup>2+</sup> і Fe<sup>3+</sup> з OH<sup>−</sup>:</strong> Cu(OH)<sub>2</sub> — блакитний осад, Fe(OH)<sub>3</sub> — бурий.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'protokol10_v5';
+const defaultState = {
+  meta: { signed: false, name: '', cls: '', date: new Date().toISOString().slice(0,10) },
+  step: 0, hintsUsed: 0,
+  selectedReagent1: null, usedReagents1: [], tubeObs1: ['', '', '', '', ''], tubeGuesses1: ['', '', '', '', ''],
+  step1Score: 0, step1Done: false,
+  selectedReagent2: null, step2Score: 0, step2Done: false,
+  // Проба X (аніони): учень сам відливає нові порції
+  portA: 0,
+  portsA: [{ name: 'Загальна X', hasPpt: false, pptClass: '', gas: false, status: 'чиста', acid: null, addedBa: false, addedAg: false }],
+  chipsA: { CO3: 'none', SO4: 'none', SO3: 'none', PO4: 'none', Cl: 'none' },
+  logsA: ['[Журнал Проби X] Відлий нову порцію або додай реактив.'],
+  step3Score: 0, step3Done: false,
+  // Проба Y (катіони): учень сам відливає нові порції
+  portC: 0,
+  portsC: [{ name: 'Загальна Y', hasPpt: false, pptClass: '', status: 'чиста' }],
+  chipsC: { Cu: 'none', Fe3: 'none', Ba: 'none', Ag: 'none' },
+  logsC: ['[Журнал Проби Y] Відлий нову порцію або додай реактив.'],
+  step4Score: 0, step4Done: false,
+  eq1: [], eq2: [], step5Score: 0, step5Done: false,
+  self: { anions: 0, mixtures: 0, equations: 0 }
+};
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || JSON.parse(JSON.stringify(defaultState));
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function esc(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ===== ОБОВ'ЯЗКОВИЙ ВХІД ===== */
+function initLogin() {
+  document.getElementById('startName').value = state.meta.name || '';
+  document.getElementById('startClass').value = state.meta.cls || '';
+  document.getElementById('startDate').value = state.meta.date || new Date().toISOString().slice(0,10);
+  if (state.meta.signed && state.meta.name && state.meta.cls) {
+    document.getElementById('loginScreen').classList.add('hidden');
+    updateBanner();
+  }
+}
+function startWork() {
+  const n = document.getElementById('startName').value.trim();
+  const c = document.getElementById('startClass').value.trim();
+  const d = document.getElementById('startDate').value || new Date().toISOString().slice(0,10);
+  if (!n || !c) {
+    document.getElementById('loginErr').style.display = 'block';
+    return;
+  }
+  state.meta = { signed: true, name: n, cls: c, date: d };
+  save();
+  document.getElementById('loginScreen').classList.add('hidden');
+  updateBanner();
+}
+function updateBanner() {
+  document.getElementById('studentBanner').innerHTML = `Учень / учениця: <strong>${esc(state.meta.name)}</strong> • Клас: <strong>${esc(state.meta.cls)}</strong> • Дата: <strong>${esc(state.meta.date)}</strong>`;
+}
+
+/* ===== ЕТАП 1 ===== */
+const reagentNames1 = { litmus: 'Лакмус', BaCl2: 'BaCl₂', AgNO3: 'AgNO₃', NaOH: 'NaOH', Na2CO3: 'Na₂CO₃' };
+const tubes1Data = [
+  { id: 0, label: 'Пробірка №1', formula: 'Na2SO4' },
+  { id: 1, label: 'Пробірка №2', formula: 'HCl' },
+  { id: 2, label: 'Пробірка №3', formula: 'NaOH' },
+  { id: 3, label: 'Пробірка №4', formula: 'KNO3' },
+  { id: 4, label: 'Пробірка №5', formula: 'NaCl' }
+];
+function getReaction1(substance, reagent) {
+  if (reagent === 'litmus') {
+    if (substance === 'HCl') return { liq: '#ef4444', ppt: null, gas: false, text: 'Забарвлення стало червоним.' };
+    if (substance === 'NaOH') return { liq: '#3b82f6', ppt: null, gas: false, text: 'Забарвлення стало синім.' };
+    return { liq: '#a855f7', ppt: null, gas: false, text: 'Забарвлення залишилося фіолетовим.' };
+  }
+  if (reagent === 'BaCl2') return substance === 'Na2SO4' ? { liq: '', ppt: 'ppt-white', gas: false, text: 'Утворився білий осад.' } : { liq: '', ppt: null, gas: false, text: 'Видимих змін немає.' };
+  if (reagent === 'AgNO3') {
+    if (substance === 'HCl' || substance === 'NaCl') return { liq: '', ppt: 'ppt-curd', gas: false, text: 'Утворився білий сирнистий осад.' };
+    if (substance === 'NaOH') return { liq: '', ppt: 'ppt-brown', gas: false, text: 'Утворився бурий осад.' };
+    return { liq: '', ppt: null, gas: false, text: 'Видимих змін немає.' };
+  }
+  if (reagent === 'NaOH') return { liq: '', ppt: null, gas: false, text: 'Видимих змін немає.' };
+  if (reagent === 'Na2CO3') {
+    if (substance === 'HCl') return { liq: '', ppt: null, gas: true, text: 'Виділяється газ без запаху.' };
+    return { liq: '', ppt: null, gas: false, text: 'Видимих змін немає.' };
+  }
+  return { liq: '', ppt: null, gas: false, text: '' };
+}
+function renderTubes1() {
+  const grid = document.getElementById('tubesGrid1');
+  grid.innerHTML = '';
+  tubes1Data.forEach((t, i) => {
+    const d = document.createElement('div');
+    d.className = 'tube-card';
+    d.innerHTML = `
+      <div class="tube-title">${t.label}</div>
+      <div class="glass-rim"></div>
+      <div class="glass-tube" onclick="testTube1(${i})">
+        <div class="liquid" id="liq1_${i}"></div>
+        <div class="precipitate" id="ppt1_${i}"></div>
+        <div class="bubbles" id="bub1_${i}"><div class="bubble"></div><div class="bubble"></div><div class="bubble"></div><div class="bubble"></div></div>
+      </div>
+      <div class="tube-obs" id="obs1_${i}">${state.tubeObs1[i] || 'Натисни на пробірку'}</div>
+      <select onchange="state.tubeGuesses1[${i}]=this.value;save();">
+        <option value="">— етикетка —</option>
+        <option value="HCl" ${state.tubeGuesses1[i]==='HCl'?'selected':''}>HCl</option>
+        <option value="NaCl" ${state.tubeGuesses1[i]==='NaCl'?'selected':''}>NaCl</option>
+        <option value="Na2SO4" ${state.tubeGuesses1[i]==='Na2SO4'?'selected':''}>Na₂SO₄</option>
+        <option value="NaOH" ${state.tubeGuesses1[i]==='NaOH'?'selected':''}>NaOH</option>
+        <option value="KNO3" ${state.tubeGuesses1[i]==='KNO3'?'selected':''}>KNO₃</option>
+      </select>`;
+    grid.appendChild(d);
+  });
+  document.getElementById('reagentCounter1').textContent = `Використано: ${state.usedReagents1.length} / 3`;
+}
+function selectReagent1(r, btn) {
+  state.selectedReagent1 = r;
+  document.querySelectorAll('#step0 .reagent-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected'); save();
+}
+function testTube1(idx) {
+  const r = state.selectedReagent1;
+  if (!r) return showFb('fb1', 'warn', 'Спершу обери реактив.');
+  if (!state.usedReagents1.includes(r)) {
+    state.usedReagents1.push(r);
+    const el = document.getElementById('reagentCounter1');
+    el.textContent = `Використано: ${state.usedReagents1.length} / 3`;
+    el.className = state.usedReagents1.length > 3 ? 'badge badge-warn' : 'badge';
+  }
+  const res = getReaction1(tubes1Data[idx].formula, r);
+  const liq = document.getElementById(`liq1_${idx}`);
+  const ppt = document.getElementById(`ppt1_${idx}`);
+  if (res.liq) liq.style.background = res.liq;
+  ppt.className = 'precipitate' + (res.ppt ? ` ${res.ppt} show` : '');
+  document.getElementById(`bub1_${idx}`).classList.toggle('show', res.gas);
+  state.tubeObs1[idx] = `[${reagentNames1[r]}] ${res.text}`;
+  document.getElementById(`obs1_${idx}`).textContent = state.tubeObs1[idx];
+  save();
+}
+function clearTubes1() { state.tubeObs1 = ['', '', '', '', '']; renderTubes1(); save(); }
+function checkStep1() {
+  let c = 0; tubes1Data.forEach((t, i) => { if (state.tubeGuesses1[i] === t.formula) c++; });
+  state.step1Score = Math.round((c / 5) * 75) + (c === 5 ? (state.usedReagents1.length <= 3 ? 25 : 10) : 0);
+  state.step1Done = true; save(); updateStepper();
+  showFb('fb1', c === 5 ? 'ok' : 'warn', c === 5 ? 'Усі 5 пробірок визначено безпомилково!' : `Правильно: ${c} із 5.`);
+}
+
+/* ===== ЕТАП 2 ===== */
+function selectReagent2(r, btn) {
+  state.selectedReagent2 = r;
+  document.querySelectorAll('#step1 .reagent-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected'); save();
+}
+function testTrap(trap, idx) {
+  const r = state.selectedReagent2;
+  if (!r) return showFb('fb2', 'warn', 'Спершу обери реактив.');
+  if (trap === 'A') {
+    if (r === 'HCl') {
+      if (idx === 0) {
+        document.getElementById('tA0').classList.remove('show');
+        document.getElementById('bubA0').classList.add('show');
+        document.getElementById('obsA').textContent = 'A1: осад розчинився, виділяється газ із різким запахом.';
+      } else document.getElementById('obsA').textContent = 'A2: білий осад не розчинився.';
+    } else document.getElementById('obsA').textContent = 'Видимих змін немає.';
+  }
+  if (trap === 'B') {
+    if (r === 'K2S') {
+      if (idx === 1) {
+        document.getElementById('tB1').className = 'precipitate ppt-black show';
+        document.getElementById('obsB').textContent = 'B2: утворився чорний осад.';
+      } else document.getElementById('obsB').textContent = 'B1: осад залишився білим.';
+    } else document.getElementById('obsB').textContent = 'Видимих змін немає.';
+  }
+  if (trap === 'C') {
+    if (r === 'NH3') {
+      document.getElementById(`tC${idx}`).classList.remove('show');
+      document.getElementById('obsC').textContent = `C${idx+1}: осад розчинився у надлишку NH₃.`;
+    } else document.getElementById('obsC').textContent = 'Видимих змін немає.';
+  }
+}
+function checkStep2() {
+  let ok = 0;
+  if (document.getElementById('ansA').value === 'SO3') ok++;
+  if (document.getElementById('ansB').value === 'Pb') ok++;
+  if (document.getElementById('ansC').value === 'PO4') ok++;
+  state.step2Score = Math.round((ok / 3) * 100);
+  state.step2Done = true; save(); updateStepper();
+  showFb('fb2', ok === 3 ? 'ok' : 'warn', ok === 3 ? 'Усі три пастки розпізнано!' : `Правильно: ${ok} з 3.`);
+}
+
+/* ===== ЧІПИ ===== */
+function renderChips(containerId, obj, labels) {
+  const div = document.getElementById(containerId);
+  div.innerHTML = Object.keys(labels).map(k => {
+    const st = obj[k];
+    const cls = st === 'present' ? 'present' : (st === 'out' ? 'ruled-out' : '');
+    return `<span class="ion-chip ${cls}">
+      <span>${labels[k]}</span>
+      <button class="chip-mini-btn" onclick="toggleChip('${containerId}','${k}','present')">є</button>
+      <button class="chip-mini-btn" onclick="toggleChip('${containerId}','${k}','out')">✕</button>
+    </span>`;
+  }).join('');
+}
+function toggleChip(containerId, k, mode) {
+  const target = containerId === 'chipsA' ? state.chipsA : state.chipsC;
+  target[k] = target[k] === mode ? 'none' : mode;
+  save();
+  if (containerId === 'chipsA') renderChips('chipsA', state.chipsA, { CO3:'CO<sub>3</sub><sup>2−</sup>', SO4:'SO<sub>4</sub><sup>2−</sup>', SO3:'SO<sub>3</sub><sup>2−</sup>', PO4:'PO<sub>4</sub><sup>3−</sup>', Cl:'Cl<sup>−</sup>' });
+  else renderChips('chipsC', state.chipsC, { Cu:'Cu<sup>2+</sup>', Fe3:'Fe<sup>3+</sup>', Ba:'Ba<sup>2+</sup>', Ag:'Ag<sup>+</sup>' });
+}
+
+/* ===== ЕТАП 3: ПРОБА X (РЕАЛІСТИЧНА МОДЕЛЬ ПОРЦІЙ ТА РЕАКЦІЙ) ===== */
+/* У Пробі X присутні CO3^2- та Cl^-; SO4^2-, SO3^2-, PO4^3- відсутні.
+   Кожна порція має власний стан (чиста, підкислена HNO3 або HCl, додано Ba(NO3)2, додано AgNO3). */
+function renderPortsA() {
+  const row = document.getElementById('portsRowA');
+  row.innerHTML = state.portsA.map((p, i) => `
+    <div class="aliquot-card ${state.portA===i?'active-port':''}" onclick="state.portA=${i};renderPortsA();save();">
+      <small><strong>${p.name}</strong></small>
+      <div class="glass-rim sm"></div>
+      <div class="glass-tube sm">
+        <div class="liquid"></div>
+        <div class="precipitate ${p.hasPpt ? p.pptClass + ' show' : ''}"></div>
+        <div class="bubbles ${p.gas ? 'show' : ''}"><div class="bubble"></div><div class="bubble"></div><div class="bubble"></div></div>
+      </div>
+      <small style="color:var(--muted);">${p.status}</small>
+    </div>`).join('');
+  document.getElementById('curPortLabelA').textContent = state.portsA[state.portA].name;
+}
+function pourPortA() {
+  if (state.portsA.length >= 5) return logMixA('<span style="color:#fbbf24">Максимум 5 порцій.</span>');
+  const num = state.portsA.length;
+  state.portsA.push({ name: `Порція X${num}`, hasPpt: false, pptClass: '', gas: false, status: 'чиста', acid: null, addedBa: false, addedAg: false });
+  state.portA = num;
+  renderPortsA();
+  logMixA(`Відлито нову порцію: ${state.portsA[num].name}.`);
+  save();
+}
+function logMixA(html) {
+  state.logsA.push(html);
+  const b = document.getElementById('mixLogA');
+  b.innerHTML = state.logsA.map(l => `<div class="log-line">${l}</div>`).join('');
+  b.scrollTop = b.scrollHeight; save();
+}
+function addMixA(r) {
+  const p = state.portsA[state.portA];
+  if (r === 'HNO3' || r === 'HCl') {
+    p.acid = r;
+    if (!p.addedBa && !p.addedAg) {
+      p.gas = true; p.status = 'газ';
+      renderPortsA();
+      setTimeout(() => { p.gas = false; p.status = `підкислена (${r})`; renderPortsA(); }, 2000);
+      logMixA(`[${p.name} + ${r}]: виділяється газ без запаху.`);
+    } else {
+      logMixA(`[${p.name} + ${r}]: видимих змін осаду немає.`);
+    }
+    save(); return;
+  }
+  if (r === 'Ba(NO3)2') {
+    p.addedBa = true;
+    // У Пробі X немає SO4^2-, SO3^2-, PO4^3-, тому білий осад із Ba(NO3)2 не випадає
+    p.status = p.acid ? `підкислена + Ba²⁺` : 'додано Ba²⁺';
+    renderPortsA();
+    logMixA(`[${p.name} + Ba(NO₃)₂]: осад не утворився.`);
+    save(); return;
+  }
+  if (r === 'AgNO3') {
+    p.addedAg = true;
+    p.hasPpt = true; p.pptClass = 'ppt-curd'; p.status = 'білий осад';
+    renderPortsA();
+    if (p.acid === 'HCl') {
+      logMixA(`<span style="color:#fbbf24">[${p.name} + AgNO₃]: утворився білий сирнистий осад (у порції вже була HCl).</span>`);
+    } else if (p.acid === 'HNO3') {
+      logMixA(`<span style="color:#4ade80">[${p.name} + AgNO₃]: утворився білий сирнистий осад.</span>`);
+    } else {
+      logMixA(`[${p.name} + AgNO₃]: утворився білий осад (у порції ще не прибрано карбонати кислотою).`);
+    }
+    save();
+  }
+}
+function resetMixA() {
+  state.portA = 0;
+  state.portsA = [{ name: 'Загальна X', hasPpt: false, pptClass: '', gas: false, status: 'чиста', acid: null, addedBa: false, addedAg: false }];
+  state.chipsA = { CO3: 'none', SO4: 'none', SO3: 'none', PO4: 'none', Cl: 'none' };
+  state.logsA = ['[Журнал Проби X] Скинуто.'];
+  renderPortsA();
+  document.getElementById('mixLogA').innerHTML = `<div class="log-line">${state.logsA[0]}</div>`;
+  renderChips('chipsA', state.chipsA, { CO3:'CO<sub>3</sub><sup>2−</sup>', SO4:'SO<sub>4</sub><sup>2−</sup>', SO3:'SO<sub>3</sub><sup>2−</sup>', PO4:'PO<sub>4</sub><sup>3−</sup>', Cl:'Cl<sup>−</sup>' });
+  save();
+}
+function checkStep3() {
+  const c = state.chipsA;
+  const testedAcid = state.portsA.some(p => p.acid === 'HNO3' || p.acid === 'HCl');
+  const testedBa = state.portsA.some(p => p.addedBa);
+  const testedAgHNO3 = state.portsA.some(p => p.addedAg && p.acid === 'HNO3');
+
+  if (!testedBa) {
+    state.step3Done = true; state.step3Score = 40; save(); updateStepper();
+    return showFb('fb3', 'warn', 'Ти ще не перевірила жодну порцію реактивом Ba(NO₃)₂, тому висновки щодо SO₄²⁻, SO₃²⁻ та PO₄³⁻ не підтверджені дослідом.');
+  }
+  if (!testedAcid || !testedAgHNO3) {
+    state.step3Done = true; state.step3Score = 50; save(); updateStepper();
+    return showFb('fb3', 'warn', 'Щоб надійно визначити Cl⁻ без впливу карбонатів і сторонньої HCl, підкисліть порцію HNO₃ і додайте AgNO₃.');
+  }
+
+  const ok = c.CO3 === 'present' && c.Cl === 'present' && c.SO4 === 'out' && c.SO3 === 'out' && c.PO4 === 'out';
+  state.step3Done = true;
+  state.step3Score = ok ? 100 : 60;
+  save(); updateStepper();
+  showFb('fb3', ok ? 'ok' : 'warn', ok ? 'Точний аналіз Проби X! Підтверджено CO₃²⁻ та Cl⁻, а SO₄²⁻, SO₃²⁻ і PO₄³⁻ обґрунтовано викреслено.' : 'Перевір позначки «є» та викреслення «✕» у відповідності до проведених дослідів у журналі.');
+}
+
+/* ===== ЕТАП 4: ПРОБА Y (САМОСТІЙНИЙ ПОДІЛ ПРОБИ) ===== */
+function renderPortsC() {
+  const row = document.getElementById('portsRowC');
+  row.innerHTML = state.portsC.map((p, i) => `
+    <div class="aliquot-card ${state.portC===i?'active-port':''}" onclick="state.portC=${i};renderPortsC();save();">
+      <small><strong>${p.name}</strong></small>
+      <div class="glass-rim sm"></div>
+      <div class="glass-tube sm">
+        <div class="liquid"></div>
+        <div class="precipitate ${p.hasPpt ? p.pptClass + ' show' : ''}"></div>
+      </div>
+      <small style="color:var(--muted);">${p.status}</small>
+    </div>`).join('');
+  document.getElementById('curPortLabelC').textContent = state.portsC[state.portC].name;
+}
+function pourPortC() {
+  if (state.portsC.length >= 4) return logMixC('<span style="color:#fbbf24">Максимум 4 порції.</span>');
+  const num = state.portsC.length;
+  state.portsC.push({ name: `Порція Y${num}`, hasPpt: false, pptClass: '', status: 'чиста' });
+  state.portC = num;
+  renderPortsC();
+  logMixC(`Відлито нову порцію: ${state.portsC[num].name}.`);
+  save();
+}
+function logMixC(html) {
+  state.logsC.push(html);
+  const b = document.getElementById('mixLogC');
+  b.innerHTML = state.logsC.map(l => `<div class="log-line">${l}</div>`).join('');
+  b.scrollTop = b.scrollHeight; save();
+}
+function addMixC(r) {
+  const p = state.portsC[state.portC];
+  if (r === 'NaOH') {
+    p.hasPpt = true; p.pptClass = 'ppt-blue'; p.status = 'блакитний осад';
+    renderPortsC();
+    logMixC(`[${p.name} + NaOH]: випав блакитний осад.`);
+  } else if (r === 'Na2SO4') {
+    p.hasPpt = true; p.pptClass = 'ppt-white'; p.status = 'білий осад';
+    renderPortsC();
+    logMixC(`[${p.name} + Na₂SO₄]: випав білий осад.`);
+  } else if (r === 'HCl') {
+    logMixC(`[${p.name} + HCl]: видимих змін немає.`);
+  }
+  save();
+}
+function resetMixC() {
+  state.portC = 0;
+  state.portsC = [{ name: 'Загальна Y', hasPpt: false, pptClass: '', status: 'чиста' }];
+  state.chipsC = { Cu: 'none', Fe3: 'none', Ba: 'none', Ag: 'none' };
+  state.logsC = ['[Журнал Проби Y] Скинуто.'];
+  renderPortsC();
+  document.getElementById('mixLogC').innerHTML = `<div class="log-line">${state.logsC[0]}</div>`;
+  renderChips('chipsC', state.chipsC, { Cu:'Cu<sup>2+</sup>', Fe3:'Fe<sup>3+</sup>', Ba:'Ba<sup>2+</sup>', Ag:'Ag<sup>+</sup>' });
+  save();
+}
+function checkStep4() {
+  const c = state.chipsC;
+  const ok = c.Cu === 'present' && c.Ba === 'present' && c.Fe3 !== 'present' && c.Ag !== 'present';
+  state.step4Done = true; state.step4Score = ok ? 100 : 50; save(); updateStepper();
+  showFb('fb4', ok ? 'ok' : 'warn', ok ? 'Правильний висновок щодо Проби Y!' : 'Перевір спостереження в журналі для кожної порції.');
+}
+
+/* ===== ЕТАП 5: КОНСТРУКТОР РІВНЯНЬ ===== */
+const pool1 = [
+  { id: 'Ba2+', html: 'Ba<sup>2+</sup>' }, { id: 'SO42-', html: 'SO<sub>4</sub><sup>2−</sup>' },
+  { id: 'PO43-', html: 'PO<sub>4</sub><sup>3−</sup>' }, { id: 'Ag+', html: 'Ag<sup>+</sup>' },
+  { id: 'Cl-', html: 'Cl<sup>−</sup>' }, { id: 'BaSO4', html: 'BaSO<sub>4</sub>↓' },
+  { id: 'AgCl', html: 'AgCl↓' }, { id: '+', html: '+' }, { id: '=', html: '=' }
+];
+const pool2 = [
+  { id: 'CO32-', html: 'CO<sub>3</sub><sup>2−</sup>' }, { id: '2H+', html: '2H<sup>+</sup>' },
+  { id: 'OH-', html: 'OH<sup>−</sup>' }, { id: 'CO2', html: 'CO<sub>2</sub>↑' },
+  { id: 'H2O', html: 'H<sub>2</sub>O' }, { id: 'SO2', html: 'SO<sub>2</sub>↑' },
+  { id: '+', html: '+' }, { id: '=', html: '=' }
+];
+function renderEq(num, pool) {
+  const disp = document.getElementById(`eqDisp${num}`);
+  const arr = state[`eq${num}`];
+  disp.innerHTML = arr.length ? arr.map((id, i) => {
+    const t = pool.find(p => p.id === id);
+    return `<span class="token in-eq" onclick="state.eq${num}.splice(${i},1);renderEq(${num},pool${num});save();">${t.html}</span>`;
+  }).join('') : '<span style="color:#94a3b8; font-size:0.9rem;">Клацай по частинках нижче…</span>';
+  const pDiv = document.getElementById(`eqPool${num}`);
+  pDiv.innerHTML = pool.map(t => `<span class="token ${t.id==='+'||t.id==='='?'op':''}" onclick="state.eq${num}.push('${t.id}');renderEq(${num},pool${num});save();">${t.html}</span>`).join('');
+}
+function checkStep5() {
+  let s = 0;
+  const e1 = state.eq1.join('|');
+  if (e1 === 'Ba2+|+|SO42-|=|BaSO4' || e1 === 'SO42-|+|Ba2+|=|BaSO4') s += 35;
+  const e2 = state.eq2.join('|');
+  if (['CO32-|+|2H+|=|CO2|+|H2O','2H+|+|CO32-|=|CO2|+|H2O','CO32-|+|2H+|=|H2O|+|CO2','2H+|+|CO32-|=|H2O|+|CO2'].includes(e2)) s += 35;
+  const a = document.getElementById('eq3a').value.toLowerCase().replace(/\s+/g,'');
+  const b = document.getElementById('eq3b').value.toLowerCase().replace(/\s+/g,'');
+  if (a.includes('cu') && b.includes('cu') && a.includes('oh') && b.includes('oh') && a !== b) s += 30;
+  state.step5Score = s; state.step5Done = true; save(); updateStepper();
+  showFb('fb5', s === 100 ? 'ok' : 'warn', s === 100 ? 'Протокол оформлено бездоганно!' : `Зараховано ${s}%. Перевір частинки та дві різні пари у завданні 3.`);
+}
+
+/* ===== ЕТАП 6: САМООЦІНЮВАННЯ ===== */
+function setSelf(k, val, btn) {
+  state.self[k] = val;
+  btn.parentElement.querySelectorAll('.self-btn').forEach(b => b.className = 'self-btn');
+  btn.classList.add(`active-${val}`);
+  save(); renderReport();
+}
+function renderReport() {
+  document.getElementById('reportSubtitle').innerHTML = `<strong>${esc(state.meta.name)}</strong> (${esc(state.meta.cls)}) — порівняй результати дослідів із власним відчуттям упевненості.`;
+  const items = [
+    { name: '1. Сліпа зона (5 пробірок)', val: state.step1Score, cls: 'c-blue', bar: '#2563eb' },
+    { name: '2. Пастки схожих осадів', val: state.step2Score, cls: 'c-teal', bar: '#0d9488' },
+    { name: '3. Суміш аніонів (Проба X)', val: state.step3Score, cls: 'c-purple', bar: '#7c3aed' },
+    { name: '4. Суміш катіонів (Проба Y)', val: state.step4Score, cls: 'c-amber', bar: '#d97706' },
+    { name: '5. Протокол (конструктор рівнянь)', val: state.step5Score, cls: 'c-pink', bar: '#db2777' }
+  ];
+  document.getElementById('compGrid').innerHTML = items.map(it => `
+    <div class="comp-card ${it.cls}">
+      <h4>${it.name}</h4>
+      <div class="bar-bg"><div class="bar-fill" style="width:${it.val}%; background:${it.bar};"></div></div>
+      <div style="font-weight:700;">Точність виконання: ${it.val}%</div>
+    </div>`).join('');
+  const avg = Math.round((state.step1Score + state.step2Score + state.step3Score + state.step4Score + state.step5Score) / 5);
+  document.getElementById('finalNote').innerHTML = `<strong>Загальний індекс: ${avg}%</strong> • Звернень до довідки: <strong>${state.hintsUsed}</strong>.`;
+}
+
+function goStep(n) {
+  state.step = n;
+  document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', i === n));
+  updateStepper();
+  if (n === 5) renderReport();
+  save();
+}
+function updateStepper() {
+  document.querySelectorAll('.step-tab').forEach((tab, i) => {
+    tab.classList.toggle('active', i === state.step);
+    const done = (i===0&&state.step1Done)||(i===1&&state.step2Done)||(i===2&&state.step3Done)||(i===3&&state.step4Done)||(i===4&&state.step5Done);
+    tab.classList.toggle('done', done);
+  });
+}
+function showFb(id, type, msg) { const el = document.getElementById(id); el.className = `feedback show ${type}`; el.innerHTML = msg; }
+function openModal(id) { if (id === 'hintModal') { state.hintsUsed++; save(); } document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function resetAll() {
+  if (!confirm('Скинути весь прогрес?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = JSON.parse(JSON.stringify(defaultState));
+  document.getElementById('loginScreen').classList.remove('hidden');
+  initLogin(); renderTubes1(); resetMixA(); resetMixC(); renderEq(1, pool1); renderEq(2, pool2); goStep(0);
+}
+
+initLogin();
+renderTubes1();
+renderPortsA();
+renderPortsC();
+renderChips('chipsA', state.chipsA, { CO3:'CO<sub>3</sub><sup>2−</sup>', SO4:'SO<sub>4</sub><sup>2−</sup>', SO3:'SO<sub>3</sub><sup>2−</sup>', PO4:'PO<sub>4</sub><sup>3−</sup>', Cl:'Cl<sup>−</sup>' });
+renderChips('chipsC', state.chipsC, { Cu:'Cu<sup>2+</sup>', Fe3:'Fe<sup>3+</sup>', Ba:'Ba<sup>2+</sup>', Ag:'Ag<sup>+</sup>' });
+document.getElementById('mixLogA').innerHTML = state.logsA.map(l => `<div class="log-line">${l}</div>`).join('');
+document.getElementById('mixLogC').innerHTML = state.logsC.map(l => `<div class="log-line">${l}</div>`).join('');
+renderEq(1, pool1);
+renderEq(2, pool2);
+goStep(state.step);
+</script>
+</body>
+</html>
